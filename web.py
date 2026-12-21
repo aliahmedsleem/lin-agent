@@ -126,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             with closing(connect(self.server.db)) as db:
-                messages = [system_message(db)]
+                messages = [system_message(db, text)]
             messages += [{"role":m["role"],"content":m["content"]} for m in history]
             messages += [{"role":"user","content":text}]
             self.headers_for(200, "application/x-ndjson; charset=utf-8")
