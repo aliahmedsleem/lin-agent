@@ -9,6 +9,7 @@ from threading import BoundedSemaphore
 
 from lin import command, connect, notes, stream_chat, system_message
 from continuity import checkpoints, profile, recall, remove_point, save_point, save_profile
+from local_facts import local_fact
 
 STATIC = {"web/index.html":"text/html; charset=utf-8","web/app.css":"text/css; charset=utf-8",
           "web/app.js":"text/javascript; charset=utf-8"}
@@ -141,7 +142,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json_out(400, {"error":"الرسالة أو سياقها غير صالح."})
             return
         with closing(connect(self.server.db)) as db:
-            remembered = recall(db, text)
+            remembered = local_fact(text) or recall(db, text)
             if remembered is None:
                 messages = [system_message(db, text)]
         if remembered is not None:

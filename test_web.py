@@ -92,5 +92,15 @@ class WorkspaceTests(unittest.TestCase):
         self.post("continuity",{"action":"remove","id":payload["points"][0]["id"]})
         self.assertEqual(json.loads(self.post("state",{})[1])["points"],[])
 
+    def test_baghdad_clock_and_update_status_do_not_use_the_model(self):
+        self.server.demo = False
+        with patch("web.stream_chat") as model:
+            for prompt, expected in [("كم الوقت حاليا في بغداد","حسب ساعة السيرفر"),
+                                     ("تكدرين تحدثين نفسك؟","ما أعدّل كودي")]:
+                status, raw = self.post("chat",{"text":prompt,"history":[]})
+                self.assertEqual(status, 200)
+                self.assertIn(expected, raw.decode())
+            model.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 from knowledge import context_for, ensure_knowledge
 from continuity import init_continuity, profile_context, recall
+from local_facts import local_fact
 
 NAME = "لين"
 MODEL_URL = "http://127.0.0.1:11434/api/chat"
@@ -179,7 +180,7 @@ def main(argv=None):
             if value.startswith("/"):
                 print("لين:", command(db, value, args.db.parent))
                 continue
-            remembered = recall(db, value)
+            remembered = local_fact(value) or recall(db, value)
             if remembered is not None:
                 print("لين:", remembered)
                 continue
