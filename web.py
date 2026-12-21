@@ -8,6 +8,7 @@ import secrets
 from threading import BoundedSemaphore
 
 from lin import command, connect, notes, stream_chat, system_message
+from continuity import checkpoints, profile, recall, remove_point, save_point, save_profile
 
 STATIC = {"web/index.html":"text/html; charset=utf-8","web/app.css":"text/css; charset=utf-8",
           "web/app.js":"text/javascript; charset=utf-8"}
@@ -94,11 +95,29 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/chat":
             self.chat(req)
-        elif self.path in {"/api/state","/api/action"}:
+        elif self.path in {"/api/state","/api/action","/api/continuity"}:
             with closing(connect(self.server.db)) as db:
                 if self.path == "/api/state":
                     self.json_out(200, {"demo":self.server.demo, "notes":notes(db),
-                        "skills":db.execute("SELECT name,action FROM skills ORDER BY name").fetchall()})
+                        "skills":db.execute("SELECT name,action FROM skills ORDER BY name").fetchall(),
+                        "profile":profile(db),"points":checkpoints(db)})
+                elif self.path == "/api/continuity":
+                    try:
+                        action = req.get("action")
+                        if action == "profile":
+                            save_profile(db,req)
+                            message = "انحفظ ملف الشخصية على هذا الجهاز."
+                        elif action == "checkpoint":
+                            save_point(db,req)
+                            message = "انحفظ آخر قرار والخطوة الجاية."
+                        elif action == "remove":
+                            remove_point(db,req.get("id"))
+                            message = "انحذفت نقطة المتابعة من القائمة."
+                        else:
+                            raise ValueError("أمر متابعة غير معروف.")
+                        self.json_out(200, {"message":message})
+                    except ValueError as error:
+                        self.json_out(400, {"error":str(error)})
                 else:
                     action = req.get("action")
                     value = req.get("value", "")
@@ -121,12 +140,19 @@ class Handler(BaseHTTPRequestHandler):
                        or not isinstance(m.get("content"), str) or len(m["content"]) > 1200 for m in history)):
             self.json_out(400, {"error":"الرسالة أو سياقها غير صالح."})
             return
+        with closing(connect(self.server.db)) as db:
+            remembered = recall(db, text)
+            if remembered is None:
+                messages = [system_message(db, text)]
+        if remembered is not None:
+            self.headers_for(200, "application/x-ndjson; charset=utf-8")
+            self.event({"delta":remembered})
+            self.event({"done":True})
+            return
         if not self.server.chat_slot.acquire(blocking=False):
             self.json_out(429, {"error":"أكو رد قيد التوليد. انتظر يخلص."})
             return
         try:
-            with closing(connect(self.server.db)) as db:
-                messages = [system_message(db, text)]
             messages += [{"role":m["role"],"content":m["content"]} for m in history]
             messages += [{"role":"user","content":text}]
             self.headers_for(200, "application/x-ndjson; charset=utf-8")

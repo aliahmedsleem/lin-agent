@@ -46,6 +46,7 @@ async function state() {
     if (window.confirm("تحذف هالملاحظة من ذاكرة لين؟")) await act("forget",String(id));
   })));
   $("skilllist").replaceChildren(...data.skills.map(([name, action]) => row(name+" · "+titles[action],"شغّل",() => act("run",name))));
+  renderContinuity(data);
 }
 async function act(action,value) {
   const data = await (await api("action",{action,value})).json();
@@ -137,5 +138,50 @@ $("send").addEventListener("submit", async event => {
   } finally {
     busy = false; $("submit").disabled = false; $("clear").disabled = false;
     if (!$("chat").hidden) $("prompt").focus();
+  }
+});
+
+function renderContinuity(data) {
+  const p = data.profile;
+  $("address").value = p.address;
+  $("tone").value = p.tone;
+  $("preferences").value = p.preferences;
+  $("points").replaceChildren(...data.points.map(point => {
+    const li = document.createElement("li"), body = document.createElement("div");
+    const title = document.createElement("strong"), decision = document.createElement("p"), step = document.createElement("p");
+    li.className = "point-row"; body.className = "point-body";
+    title.textContent = point.title; decision.textContent = "آخر قرار: " + point.decision;
+    step.textContent = "الخطوة الجاية: " + point.next_step;
+    body.append(title,decision,step);
+    const actions = document.createElement("div");
+    actions.className = "point-actions";
+    const edit = document.createElement("button"), remove = document.createElement("button");
+    for (const item of [edit,remove]) { item.type = "button"; item.className = "light"; }
+    edit.textContent = "تحديث"; remove.textContent = "حذف";
+    edit.addEventListener("click", () => {
+      $("pointTitle").value = point.title; $("pointDecision").value = point.decision;
+      $("pointStep").value = point.next_step; $("pointDecision").focus();
+    });
+    remove.addEventListener("click", () => {
+      if (window.confirm("تحذف نقطة المتابعة؟")) continuityAction({action:"remove",id:point.id});
+    });
+    actions.append(edit,remove); li.append(body,actions); return li;
+  }));
+}
+async function continuityAction(payload) {
+  try {
+    const response = await (await api("continuity",payload)).json();
+    await state(); note(response.message);
+    return true;
+  } catch (error) { note(error.message,true); return false; }
+}
+$("saveProfile").addEventListener("submit", async event => {
+  event.preventDefault();
+  await continuityAction({action:"profile",address:$("address").value,tone:$("tone").value,preferences:$("preferences").value});
+});
+$("savePoint").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (await continuityAction({action:"checkpoint",title:$("pointTitle").value,decision:$("pointDecision").value,next_step:$("pointStep").value})) {
+    event.target.reset();
   }
 });

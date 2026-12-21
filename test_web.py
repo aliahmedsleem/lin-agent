@@ -74,5 +74,23 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("اسمي تجربة", messages[0]["content"])
         self.assertEqual(messages[-1]["content"], "هذا مو اسمي")
 
+    def test_continuity_is_private_and_recall_does_not_need_model(self):
+        self.assertEqual(self.post("continuity",{"action":"profile","address":"اختبار","tone":"warm"},key="wrong")[0],401)
+        self.assertEqual(self.post("continuity",{"action":"profile","address":"اختبار","tone":[]})[0],400)
+        self.assertEqual(self.post("continuity",{"action":"profile","address":"اختبار","tone":"warm"})[0],200)
+        self.assertEqual(self.post("continuity",{"action":"checkpoint","title":"Demo","decision":"تجربة ناجحة",
+                                                 "next_step":"جرّب جلسة جديدة"})[0],200)
+        with patch("web.stream_chat") as model:
+            self.server.demo = False
+            status, raw = self.post("chat",{"text":"وين وقفنا؟","history":[]})
+            self.assertEqual(status,200)
+            self.assertIn("جرّب جلسة جديدة",raw.decode())
+            model.assert_not_called()
+        _, raw = self.post("state",{})
+        payload = json.loads(raw)
+        self.assertEqual(payload["profile"]["address"],"اختبار")
+        self.post("continuity",{"action":"remove","id":payload["points"][0]["id"]})
+        self.assertEqual(json.loads(self.post("state",{})[1])["points"],[])
+
 if __name__ == "__main__":
     unittest.main()
