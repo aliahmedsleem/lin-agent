@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>لين | مساحة الوكيل</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
+<body><div class="shell">
+<aside><div class="brand"><span aria-hidden="true">♥</span><div><strong>لين</strong><small>مساحتك المحلية</small></div></div><nav aria-label="التنقل" id="nav" hidden><button data-view="chat" aria-current="page">دردشة</button><button data-view="memory">ذاكرة</button><button data-view="skills">مهارات</button></nav><p id="mode">تشغيل محلي</p></aside>
+<main>
+<section class="hero"><p>وكيلك الشخصي</p><h1>هلا، وياك لين ♥</h1><p>احچي وياي، أو اختار شنو أحفظ وشنو أنفّذ.</p></section>
+<section class="card" id="locked"><h2>افتح الجلسة</h2><p>انسخ مفتاح الجلسة من الطرفية. ما ينحفظ بالمتصفح.</p><form id="unlock"><label>مفتاح الجلسة<input type="password" id="key" required autocomplete="off" maxlength="80"></label><button>فتح</button></form></section>
+<p id="status" role="status" hidden></p>
+<section id="chat" class="card" hidden><div class="heading"><h2 tabindex="-1">الدردشة</h2><button type="button" class="light" id="clear">محادثة جديدة</button></div><div id="messages" role="log" aria-label="الرسائل"></div><form id="send"><label>رسالتك<textarea id="prompt" rows="2" maxlength="1000" required placeholder="شنو ببالك اليوم؟"></textarea></label><button id="submit">إرسال</button></form><p class="hint">المحادثة الحالية ما تنحفظ تلقائياً في الذاكرة.</p></section>
+<section id="memory" class="card" hidden><h2 tabindex="-1">ذاكرة لين</h2><p>إنت تحدد المعلومات اللي تنحفظ وتدخل بسياق الرد.</p><form id="remember"><label>ملاحظة جديدة<input id="note" maxlength="300" required></label><button>حفظ</button></form><ul id="notelist"></ul></section>
+<section id="skills" class="card" hidden><h2 tabindex="-1">المهارات</h2><p>المهارة ما تشتغل إلا إذا طلبت تشغيلها من هنا.</p><form id="teach"><label>اسم إنجليزي للمهارة<input id="skillname" maxlength="32" pattern="[a-z][a-z0-9_\-]{0,31}" required></label><label>شنو تسوي؟<select id="action"><option value="disk">مساحة القرص المتاحة</option><option value="notes_count">عدد الملاحظات</option></select></label><button>إضافة</button></form><ul id="skilllist"></ul></section>
+<footer>لين • جلسة خاصة على هذا الجهاز</footer>
+</main></div></body></html>

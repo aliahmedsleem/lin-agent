@@ -1,0 +1,64 @@
+from contextlib import closing
+from http.client import HTTPConnection
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from urllib.request import urlopen
+
+from lin import connect
+from web import Workspace
+
+
+class WorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        path = Path(self.tmp.name) / "private/lin.db"
+        with closing(connect(path)):
+            pass
+        self.server = Workspace(0,path,"demo",True,"test-not-a-secret")
+        self.thread = Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def post(self, endpoint, body, origin=None, key="test-not-a-secret", host=None):
+        with closing(HTTPConnection("127.0.0.1",self.server.server_port,timeout=3)) as conn:
+            conn.request("POST","/api/" + endpoint, json.dumps(body),
+                         {"Host":host or self.server.host,"Origin":origin or self.server.origin,
+                          "Content-Type":"application/json","Authorization":"Bearer " + key})
+            result = conn.getresponse()
+            return result.status, result.read()
+
+    def test_local_assets_and_private_routes(self):
+        with urlopen(self.server.origin, timeout=3) as r:
+            self.assertIn("frame-ancestors 'none'",r.headers["Content-Security-Policy"])
+            self.assertIn('dir="rtl"',r.read().decode())
+        self.assertEqual(self.post("state",{},key="wrong")[0],401)
+        self.assertEqual(self.post("state",{},origin="http://example.invalid")[0],403)
+        self.assertEqual(self.post("state",{},host="example.invalid")[0],403)
+
+    def test_memory_and_skill_permissions(self):
+        self.assertEqual(self.post("action",{"action":"unsupported","value":""})[0],400)
+        self.assertEqual(self.post("action",{"action":"remember","value":"demo note"})[0],200)
+        _, raw = self.post("state",{})
+        self.assertEqual(json.loads(raw)["notes"], [[1,"demo note"]])
+        self.post("action",{"action":"teach","value":"count notes_count"})
+        _, raw = self.post("action",{"action":"run","value":"count"})
+        self.assertIn("1",json.loads(raw)["message"])
+        self.post("action",{"action":"forget","value":"1"})
+        self.assertEqual(json.loads(self.post("state",{})[1])["notes"],[])
+
+    def test_stream_terminal_event(self):
+        status, raw = self.post("chat",{"text":"Hello","history":[]})
+        self.assertEqual(status,200)
+        events = [json.loads(line) for line in raw.splitlines()]
+        self.assertIn("delta",events[0])
+        self.assertEqual(events[-1],{"done":True})
+        self.assertEqual(self.post("chat",{"text":"hello","history":[{"role":"system","content":"no"}]})[0],400)
+
+
+if __name__ == "__main__":
+    unittest.main()
