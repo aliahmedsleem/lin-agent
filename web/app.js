@@ -47,6 +47,7 @@ async function state() {
   })));
   $("skilllist").replaceChildren(...data.skills.map(([name, action]) => row(name+" · "+titles[action],"شغّل",() => act("run",name))));
   renderContinuity(data);
+  renderLessons(data.lessons);
 }
 async function act(action,value) {
   const data = await (await api("action",{action,value})).json();
@@ -106,6 +107,12 @@ $("send").addEventListener("submit", async event => {
     const part = JSON.parse(line);
     if (part.error) throw new Error(part.error);
     if (part.done) finished = true;
+    if (typeof part.lesson === "string") {
+      const label = document.createElement("small");
+      label.className = "lesson-marker";
+      label.textContent = "استرجعت من تعليمك: " + part.lesson;
+      answer.after(label);
+    }
     if (typeof part.delta === "string") {
       accumulated += part.delta;
       answer.textContent = accumulated;
@@ -183,5 +190,38 @@ $("savePoint").addEventListener("submit", async event => {
   event.preventDefault();
   if (await continuityAction({action:"checkpoint",title:$("pointTitle").value,decision:$("pointDecision").value,next_step:$("pointStep").value})) {
     event.target.reset();
+  }
+});
+
+function renderLessons(data) {
+  $("lessonList").replaceChildren(...data.map(item => {
+    const kind = item.kind === "procedure" ? "خطوات مهارة" : "تصحيح رد";
+    const li = row(kind+" · "+item.title+"\n"+item.text,"احذف",async () => {
+      if (window.confirm("تحذف هذا التعليم؟")) await lessonAction({action:"remove",id:item.id});
+    });
+    li.classList.add("lesson-card");
+    return li;
+  }));
+}
+async function lessonAction(payload) {
+  try {
+    const result = await (await api("lesson",payload)).json();
+    await state();
+    note(result.message);
+    return true;
+  } catch (error) {
+    note(error.message,true);
+    return false;
+  }
+}
+$("lessonKind").addEventListener("change", () => {
+  $("lessonTrigger").required = $("lessonKind").value === "correction";
+});
+$("lessonForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (await lessonAction({action:"save",kind:$("lessonKind").value,title:$("lessonTitle").value,
+      trigger:$("lessonTrigger").value,text:$("lessonText").value})) {
+    event.target.reset();
+    $("lessonTrigger").required = true;
   }
 });

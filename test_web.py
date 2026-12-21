@@ -105,5 +105,19 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertIn(expected, raw.decode())
             model.assert_not_called()
 
+    def test_learned_correction_marked_only_on_relevant_response(self):
+        payload = {"action":"save","kind":"correction","title":"أولوية الاستمارة","trigger":"استمارة تسليم موعد قريب",
+                   "text":"ابدأ بالاستمارة لأن موعدها أقرب"}
+        self.assertEqual(self.post("lesson",payload,key="wrong")[0],401)
+        self.assertEqual(self.post("lesson",payload)[0],200)
+        self.server.demo = False
+        with patch("web.stream_chat",side_effect=lambda *_:iter(["رد تجريبي"])) as mock:
+            _, raw = self.post("chat",{"text":"استمارة التسليم الموعد قريب","history":[]})
+            self.assertIn("أولوية الاستمارة",raw.decode())
+            self.assertIn("ابدأ بالاستمارة",mock.call_args.args[1][0]["content"])
+            _, raw = self.post("chat",{"text":"ساعدني أختار فيلم","history":[]})
+            self.assertNotIn("lesson",raw.decode())
+            self.assertNotIn("ابدأ بالاستمارة",mock.call_args.args[1][0]["content"])
+
 if __name__ == "__main__":
     unittest.main()

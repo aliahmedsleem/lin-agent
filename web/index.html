@@ -7,7 +7,15 @@
 <section class="card" id="locked"><h2>افتح الجلسة</h2><p>انسخ مفتاح الجلسة من الطرفية. ما ينحفظ بالمتصفح.</p><form id="unlock"><label>مفتاح الجلسة<input type="password" id="key" required autocomplete="off" maxlength="80"></label><button>فتح</button></form></section>
 <p id="status" role="status" hidden></p>
 <section id="chat" class="card" hidden><div class="heading"><h2 tabindex="-1">الدردشة</h2><button type="button" class="light" id="clear">محادثة جديدة</button></div><div id="messages" role="log" aria-label="الرسائل"></div><form id="send"><label>رسالتك<textarea id="prompt" rows="2" maxlength="1000" required placeholder="شنو ببالك اليوم؟"></textarea></label><button id="submit">إرسال</button></form><p class="hint">المحادثة الحالية ما تنحفظ تلقائياً في الذاكرة.</p></section>
-<section id="memory" class="card" hidden><h2 tabindex="-1">ذاكرة لين</h2><p>إنت تحدد المعلومات اللي تنحفظ وتدخل بسياق الرد.</p><form id="remember"><label>ملاحظة جديدة<input id="note" maxlength="300" required></label><button>حفظ</button></form><ul id="notelist"></ul></section>
+<section id="memory" class="card" hidden><h2 tabindex="-1">ذاكرة لين</h2><p>إنت تحدد المعلومات اللي تنحفظ وتدخل بسياق الرد.</p><form id="remember"><label>ملاحظة جديدة<input id="note" maxlength="300" required></label><button>حفظ</button></form><ul id="notelist"></ul>
+<h3>علّم لين</h3><p>احفظ تصحيح لرد أو خطوات مهارة. تبقى على جهازك، وتكدر تمسحها.</p>
+<form id="lessonForm">
+<label>النوع<select id="lessonKind"><option value="correction">تصحيح رد</option><option value="procedure">خطوات مهارة</option></select></label>
+<label>عنوان<input id="lessonTitle" required maxlength="70"></label>
+<label class="full-field">سؤال مشابه للصيغة اللي تريدها تتعلّمها<input id="lessonTrigger" maxlength="180" required></label>
+<label class="full-field">الرد الأفضل أو خطوات العمل<textarea id="lessonText" required maxlength="460" rows="3"></textarea></label>
+<button>حفظ التعليم</button>
+</form><ul id="lessonList"></ul></section>
 <section id="skills" class="card" hidden><h2 tabindex="-1">المهارات</h2><p>المهارة ما تشتغل إلا إذا طلبت تشغيلها من هنا.</p><form id="teach"><label>اسم إنجليزي للمهارة<input id="skillname" maxlength="32" pattern="[a-z][a-z0-9_\-]{0,31}" required></label><label>شنو تسوي؟<select id="action"><option value="disk">مساحة القرص المتاحة</option><option value="notes_count">عدد الملاحظات</option></select></label><button>إضافة</button></form><ul id="skilllist"></ul></section>
 <section id="continuity" class="card" hidden>
 <h2 tabindex="-1">شخصية لين ومتابعة المشاريع</h2>

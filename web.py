@@ -10,6 +10,7 @@ from threading import BoundedSemaphore
 from lin import command, connect, notes, stream_chat, system_message
 from continuity import checkpoints, profile, recall, remove_point, save_point, save_profile
 from local_facts import local_fact
+from lessons import example_context, lessons, procedure, remove_lesson, save_lesson
 
 STATIC = {"web/index.html":"text/html; charset=utf-8","web/app.css":"text/css; charset=utf-8",
           "web/app.js":"text/javascript; charset=utf-8"}
@@ -96,12 +97,25 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/chat":
             self.chat(req)
-        elif self.path in {"/api/state","/api/action","/api/continuity"}:
+        elif self.path in {"/api/state","/api/action","/api/continuity","/api/lesson"}:
             with closing(connect(self.server.db)) as db:
                 if self.path == "/api/state":
                     self.json_out(200, {"demo":self.server.demo, "notes":notes(db),
                         "skills":db.execute("SELECT name,action FROM skills ORDER BY name").fetchall(),
-                        "profile":profile(db),"points":checkpoints(db)})
+                        "profile":profile(db),"points":checkpoints(db),"lessons":lessons(db)})
+                elif self.path == "/api/lesson":
+                    try:
+                        if req.get("action") == "save":
+                            save_lesson(db,req)
+                            message = "انحفظ بذاكرة التعلّم المحلية."
+                        elif req.get("action") == "remove":
+                            remove_lesson(db,req.get("id"))
+                            message = "انحذف التعليم من الذاكرة."
+                        else:
+                            raise ValueError("أمر التعلّم مو معروف.")
+                        self.json_out(200, {"message":message})
+                    except ValueError as error:
+                        self.json_out(400, {"error":str(error)})
                 elif self.path == "/api/continuity":
                     try:
                         action = req.get("action")
@@ -142,9 +156,10 @@ class Handler(BaseHTTPRequestHandler):
             self.json_out(400, {"error":"الرسالة أو سياقها غير صالح."})
             return
         with closing(connect(self.server.db)) as db:
-            remembered = local_fact(text) or recall(db, text)
+            remembered = local_fact(text) or recall(db, text) or procedure(db, text)
             if remembered is None:
-                messages = [system_message(db, text)]
+                example = example_context(db, text)
+                messages = [system_message(db, text, example)]
         if remembered is not None:
             self.headers_for(200, "application/x-ndjson; charset=utf-8")
             self.event({"delta":remembered})
@@ -161,6 +176,8 @@ class Handler(BaseHTTPRequestHandler):
                 if self.server.demo:
                     self.event({"delta":"هاي نسخة العرض، مو رد من نموذج فعلي. تقدر تجرّب الذاكرة والمهارات."})
                 else:
+                    if example:
+                        self.event({"lesson":json.loads(example)["title"]})
                     for chunk in stream_chat(self.server.model, messages):
                         self.event({"delta":chunk})
                 self.event({"done":True})
