@@ -13,6 +13,16 @@ class LocalFactTests(unittest.TestCase):
             self.assertIn("10:08 مساءً",local_fact(question,time))
         self.assertIn("12:00 صباحاً",local_fact("كم الساعة", datetime(2026,12,21,21,0,tzinfo=timezone.utc)))
 
+    def test_followups_and_iraqi_baish_use_clock_without_model(self):
+        time = datetime(2026,12,21,19,16,tzinfo=timezone.utc)
+        for question in ("بيش الساعه هسه", "اي اريد اعرف بيش الساعه هسه",
+                         "اريد اعرف الوقت حاليا في بغداد", "أريد أن أعرف الوقت الآن ببغداد",
+                         "هسه شكد الساعة؟", "الساعة بيش هسه؟"):
+            with self.subTest(question=question):
+                self.assertIn("10:16 مساءً",local_fact(question,time))
+        self.assertIsNone(local_fact("بيش سعر الساعة؟"))
+        self.assertIsNone(local_fact("بيش الساعة للبيع؟"))
+
     def test_never_confuses_other_city_with_baghdad(self):
         self.assertIn("ما راح أخمّن",local_fact("كم الوقت في لندن"))
         self.assertIsNone(local_fact("متى يداومون باچر؟"))

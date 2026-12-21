@@ -96,6 +96,9 @@ class WorkspaceTests(unittest.TestCase):
         self.server.demo = False
         with patch("web.stream_chat") as model:
             for prompt, expected in [("كم الوقت حاليا في بغداد","حسب ساعة السيرفر"),
+                                     ("بيش الساعه هسه","حسب ساعة السيرفر"),
+                                     ("اي اريد اعرف بيش الساعه هسه","حسب ساعة السيرفر"),
+                                     ("اريد اعرف الوقت حاليا في بغداد","حسب ساعة السيرفر"),
                                      ("تكدرين تحدثين نفسك؟","ما أعدّل كودي")]:
                 status, raw = self.post("chat",{"text":prompt,"history":[]})
                 self.assertEqual(status, 200)
