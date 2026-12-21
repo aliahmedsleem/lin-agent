@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 from contextlib import closing
-from lin import command, connect, stream_chat, MODEL_URL
+from lin import command, connect, stream_chat, system_message, MODEL_URL
 
 
 class LinTests(unittest.TestCase):
@@ -44,6 +44,18 @@ class LinTests(unittest.TestCase):
         request = opener.open.call_args.args[0]
         self.assertEqual(request.full_url, MODEL_URL)
         self.assertTrue(json.loads(request.data)["stream"])
+        self.assertEqual(json.loads(request.data)["options"]["temperature"], 0.25)
+
+    def test_persona_uses_only_explicit_identity_context(self):
+        with TemporaryDirectory() as tmp, closing(connect(Path(tmp)/"private/lin.db")) as db:
+            first = system_message(db)
+            self.assertEqual(first["role"], "system")
+            self.assertIn("لا تخمّن اسماً", first["content"])
+            self.assertIn("اعتذري", first["content"])
+            self.assertIn("احچي وياي بالعراقي", first["content"])
+            self.assertTrue(first["content"].endswith("[]"))
+            command(db, "/remember اسمي تجربة", Path(tmp))
+            self.assertTrue(system_message(db)["content"].endswith('["اسمي تجربة"]'))
 
     def test_demo_cli(self):
         with TemporaryDirectory() as tmp:

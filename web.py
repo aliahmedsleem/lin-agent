@@ -7,7 +7,7 @@ from pathlib import Path
 import secrets
 from threading import BoundedSemaphore
 
-from lin import RULES, command, connect, memory_context, notes, stream_chat
+from lin import command, connect, notes, stream_chat, system_message
 
 STATIC = {"web/index.html":"text/html; charset=utf-8","web/app.css":"text/css; charset=utf-8",
           "web/app.js":"text/javascript; charset=utf-8"}
@@ -126,8 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             with closing(connect(self.server.db)) as db:
-                memory = memory_context(db)
-            messages = [{"role":"system","content":RULES + "\nالملاحظات المحفوظة:\n" + memory}]
+                messages = [system_message(db)]
             messages += [{"role":m["role"],"content":m["content"]} for m in history]
             messages += [{"role":"user","content":text}]
             self.headers_for(200, "application/x-ndjson; charset=utf-8")

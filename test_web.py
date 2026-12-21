@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+from unittest.mock import patch
 from urllib.request import urlopen
 
 from lin import connect
@@ -59,6 +60,19 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(events[-1],{"done":True})
         self.assertEqual(self.post("chat",{"text":"hello","history":[{"role":"system","content":"no"}]})[0],400)
 
+
+    @patch("web.stream_chat", return_value=iter(["هلا بيك"]))
+    def test_chat_applies_persona_and_forwards_latest_correction(self, stream):
+        self.server.demo = False
+        self.post("action", {"action":"remember","value":"اسمي تجربة"})
+        code, raw = self.post("chat", {"text":"هذا مو اسمي","history":[]})
+        self.assertEqual(code, 200)
+        self.assertIn("هلا بيك", raw.decode())
+        model, messages = stream.call_args.args
+        self.assertEqual(model, "demo")
+        self.assertIn("لا تخمّن اسماً", messages[0]["content"])
+        self.assertIn("اسمي تجربة", messages[0]["content"])
+        self.assertEqual(messages[-1]["content"], "هذا مو اسمي")
 
 if __name__ == "__main__":
     unittest.main()
